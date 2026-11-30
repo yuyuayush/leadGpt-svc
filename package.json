@@ -1,0 +1,43 @@
+{
+  "name": "chronotask-backend",
+  "version": "1.0.0",
+  "description": "ChronoTask Mini Bulk Outreach Platform backend (Express, TypeScript, MongoDB, Redis, Nylas)",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
+    "typecheck": "tsc --noEmit",
+    "seed:operator": "tsx src/scripts/seedOperator.ts",
+    "test": "tsx --test --test-force-exit tests/**/*.test.ts"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.8.1",
+    "bcryptjs": "^3.0.3",
+    "bullmq": "^5.40.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.3.0",
+    "ioredis": "^5.5.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.10.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.7.3"
+  }
+}

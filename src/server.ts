@@ -1,0 +1,42 @@
+import { createApp } from "./app";
+import { connectDatabase, disconnectDatabase } from "./config/db";
+import { env } from "./config/env";
+import { startNgrokTunnel, stopNgrokTunnel } from "./config/ngrok";
+import { closeRedisClient, getRedisClient } from "./config/redis";
+import { ensureOperatorExists } from "./services/auth.service";
+import { logger } from "./utils/logger";
+
+async function bootstrap(): Promise<void> {
+  await connectDatabase();
+  await ensureOperatorExists();
+  getRedisClient();
+
+  const app = createApp();
+  const server = app.listen(env.port, () => {
+    logger.info("server.started", {
+      port: env.port,
+      nodeEnv: env.nodeEnv,
+    });
+    void startNgrokTunnel();
+  });
+
+  const shutdown = async () => {
+    logger.info("server.shutting_down");
+    server.close(async () => {
+      await stopNgrokTunnel().catch(() => undefined);
+      await closeRedisClient().catch(() => undefined);
+      await disconnectDatabase().catch(() => undefined);
+      process.exit(0);
+    });
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+bootstrap().catch((err) => {
+  logger.error("server.fatal_startup_error", {
+    message: err instanceof Error ? err.message : "Unknown startup error",
+  });
+  process.exit(1);
+});
