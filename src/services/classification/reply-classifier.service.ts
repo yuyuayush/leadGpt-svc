@@ -1,10 +1,5 @@
 import { ReplyClassification } from "../../constants/enums/webhook.enums";
-
-export interface ClassificationInput {
-  subject?: string;
-  bodyText?: string;
-  headers?: Array<{ name: string; value: string }>;
-}
+import { ClassificationInput } from "../../types/model/webhook.types";
 
 const OOO_PATTERNS = [
   /\bout of office\b/i,
@@ -15,9 +10,11 @@ const OOO_PATTERNS = [
   /\bon (vacation|leave|pto|holiday)\b/i,
   /\bcurrently unavailable\b/i,
   /\bwill respond when i return\b/i,
+  /\blimited access to (my )?email\b/i,
 ];
 
 const NOT_INTERESTED_PATTERNS = [
+  /\bnot like\b/i,
   /\bnot interested\b/i,
   /\bno thanks\b/i,
   /\bno thank you\b/i,
@@ -32,10 +29,14 @@ const NOT_INTERESTED_PATTERNS = [
 
 const INTERESTED_PATTERNS = [
   /\binterested\b/i,
+  /\like\b/i,
   /\blet'?s (chat|talk|connect|meet|schedule)\b/i,
   /\bschedule a call\b/i,
+  /\b(quick|brief) call\b/i,
+  /\bcan we (do|have|set up|schedule)\s+a\s+(quick\s+)?(call|chat|meeting)\b/i,
   /\bbook a (call|meeting|time|demo)\b/i,
   /\bsend (me )?(more )?(info|information|details)\b/i,
+  /\b(pricing|quote|proposal)\b/i,
   /\bsounds good\b/i,
   /\bhappy to (chat|connect|talk)\b/i,
   /\btell me more\b/i,

@@ -87,6 +87,57 @@ export class CampaignController {
       next(err);
     }
   };
+
+  stop = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const result = await this.service.stopCampaign(
+        req.user.id,
+        String(req.params.campaignId)
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  pause = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const result = await this.service.pauseCampaign(
+        req.user.id,
+        String(req.params.campaignId)
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  resume = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const result = await this.service.resumeCampaign(
+        req.user.id,
+        String(req.params.campaignId)
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 export const campaignController = new CampaignController();

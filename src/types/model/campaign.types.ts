@@ -26,6 +26,13 @@ export interface ICampaign {
   updatedAt: Date;
 }
 
+export interface CreateCampaignInput {
+  mailboxId: string;
+  name: string;
+  description?: string;
+  steps: ICampaignStep[];
+}
+
 export interface ICampaignProspect {
   _id: Types.ObjectId;
   campaignId: Types.ObjectId;
@@ -40,4 +47,11 @@ export interface ICampaignProspect {
   stopReason?: StopReason | string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface CreateCampaignInput {
+  mailboxId: string;
+  name: string;
+  description?: string;
+  steps: ICampaignStep[];
 }

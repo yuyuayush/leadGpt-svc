@@ -1,51 +1,18 @@
+import {
+  NylasMessageDetail,
+  NylasMessageDetailResponse,
+  NylasSendMessageResponse,
+  SendNylasMessageInput,
+  SendNylasMessageResult,
+} from "../../types/nylas.types";
 import { BadGatewayError } from "../../utils/errors";
 import { NylasHttpClient, nylasClient } from "./nylasClient";
-
-export interface SendNylasMessageInput {
-  grantId: string;
-  toEmail: string;
-  toName?: string;
-  subject: string;
-  bodyHtml: string;
-  replyToMessageId?: string;
-}
-
-export interface SendNylasMessageResult {
-  providerMessageId: string;
-  providerThreadId?: string;
-  fromEmail?: string;
-}
-
-interface NylasSendMessageResponse {
-  request_id?: string;
-  data?: {
-    id?: string;
-    thread_id?: string;
-    from?: Array<{ email?: string; name?: string }>;
-  };
-}
-
-export interface NylasMessageDetail {
-  id: string;
-  thread_id?: string;
-  subject?: string;
-  body?: string;
-  snippet?: string;
-  from?: Array<{ email?: string; name?: string }>;
-  to?: Array<{ email?: string; name?: string }>;
-  headers?: Array<{ name: string; value: string }>;
-  date?: number;
-}
-
-interface NylasGetMessageResponse {
-  request_id?: string;
-  data?: NylasMessageDetail;
-}
 
 export async function sendNylasMessage(
   input: SendNylasMessageInput,
   client: NylasHttpClient = nylasClient
 ): Promise<SendNylasMessageResult> {
+  
   const payload: Record<string, unknown> = {
     to: [
       {
@@ -88,7 +55,7 @@ export async function fetchNylasMessage(
   messageId: string,
   client: NylasHttpClient = nylasClient
 ): Promise<NylasMessageDetail | null> {
-  const response = await client.request<NylasGetMessageResponse>({
+  const response = await client.request<NylasMessageDetailResponse>({
     method: "GET",
     path: `/v3/grants/${encodeURIComponent(grantId)}/messages/${encodeURIComponent(messageId)}`,
     useBearerAuth: true,

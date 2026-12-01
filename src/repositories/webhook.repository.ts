@@ -7,6 +7,7 @@ import { InboundReplyModel } from "../models/inboundReply.model";
 import { WebhookEventModel } from "../models/webhookEvent.model";
 
 export class InboundReplyRepository {
+
   async findMatchedByMailboxes(
     mailboxIds: Types.ObjectId[],
     classification?: ReplyClassification
@@ -20,13 +21,14 @@ export class InboundReplyRepository {
       filter.classification = classification;
     }
 
-    return InboundReplyModel.find(filter)
+    return await InboundReplyModel.find(filter)
       .populate("mailboxId", "emailAddress provider")
       .populate("campaignId", "name")
       .populate("prospectId", "firstName lastName email company")
       .sort({ receivedAt: -1 })
       .limit(100)
       .lean();
+  
   }
 
   async findMatchedById(replyId: string, mailboxIds: Types.ObjectId[]) {

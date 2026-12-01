@@ -1,10 +1,12 @@
 import {
+  ListEventsQuery,
   NylasCalendar,
   NylasEvent,
   NylasEventParticipant,
   NylasEventResponse,
   NylasListCalendarsResponse,
   NylasListEventsResponse,
+  UpsertEventInput,
 } from "../../types/nylas.types";
 import {
   BadRequestError,
@@ -15,27 +17,6 @@ import {
 import { NylasHttpClient, nylasClient } from "./nylasClient";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export interface ListEventsQuery {
-  calendarId: string;
-  start?: number;
-  end?: number;
-  limit?: number;
-  pageToken?: string;
-}
-
-export interface UpsertEventInput {
-  calendarId: string;
-  title: string;
-  description?: string;
-  location?: string;
-  startTime: number;
-  endTime: number;
-  timezone?: string;
-  participants?: NylasEventParticipant[];
-  notifyParticipants?: boolean;
-  conferencingProvider?: string;
-}
 
 function mapCalendarError(err: unknown, mode: "read" | "write"): never {
   if (err instanceof NylasApiError) {

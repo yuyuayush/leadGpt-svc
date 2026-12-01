@@ -3,12 +3,10 @@ import { connectDatabase, disconnectDatabase } from "./config/db";
 import { env } from "./config/env";
 import { startNgrokTunnel, stopNgrokTunnel } from "./config/ngrok";
 import { closeRedisClient, getRedisClient } from "./config/redis";
-import { ensureOperatorExists } from "./services/auth.service";
 import { logger } from "./utils/logger";
 
 async function bootstrap(): Promise<void> {
   await connectDatabase();
-  await ensureOperatorExists();
   getRedisClient();
 
   const app = createApp();

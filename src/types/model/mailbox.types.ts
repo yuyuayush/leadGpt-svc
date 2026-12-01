@@ -24,3 +24,12 @@ export interface IMailbox {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface UpsertMailboxInput {
+  userId: string;
+  grantId: string;
+  emailAddress: string;
+  name?: string;
+  provider: MailboxProvider;
+  grantStatus: GrantStatus;
+}

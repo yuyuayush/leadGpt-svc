@@ -1,4 +1,5 @@
 import {
+  ListMessagesQuery,
   NylasFolder,
   NylasGetMessageResponse,
   NylasListFoldersResponse,
@@ -12,18 +13,6 @@ import {
   NylasApiError,
 } from "../../utils/errors";
 import { NylasHttpClient, nylasClient } from "./nylasClient";
-
-export interface ListMessagesQuery {
-  limit?: number;
-  pageToken?: string;
-  inFolder?: string;
-  unread?: boolean;
-  subject?: string;
-  from?: string;
-  to?: string;
-  receivedAfter?: number;
-  receivedBefore?: number;
-}
 
 function mapMessageProviderError(err: unknown): never {
   if (err instanceof NylasApiError) {

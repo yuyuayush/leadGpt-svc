@@ -18,6 +18,11 @@ export class InboxRoutes {
     this.router.get("/", this.controller.listReplies);
     this.router.post("/sync", this.controller.syncReplies);
     this.router.get("/:replyId", this.controller.getReply);
+    this.router.post("/:replyId/reply", this.controller.replyToMessage);
+    this.router.patch(
+      "/:replyId/classification",
+      this.controller.updateClassification
+    );
   }
 }
 

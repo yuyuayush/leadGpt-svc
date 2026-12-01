@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { nylasConfig } from "../../config/nylas";
 import { ensureRedisReady } from "../../config/redis";
 import { MailboxProvider } from "../../constants/enums/mailbox.enums";
-import { OAuthStatePayload } from "../../types/nylas.types";
+import { OAuthStatePayload, StateStore } from "../../types/nylas.types";
 import {
   BadRequestError,
   ServiceUnavailableError,
@@ -19,11 +19,6 @@ if val then
 end
 return val
 `;
-
-export interface StateStore {
-  set(key: string, value: string, ttlSeconds: number): Promise<void>;
-  getAndDelete(key: string): Promise<string | null>;
-}
 
 const defaultRedisStateStore: StateStore = {
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {

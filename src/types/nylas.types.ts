@@ -168,3 +168,112 @@ export interface NylasEventResponse {
   request_id?: string;
   data: NylasEvent;
 }
+
+export interface SendNylasMessageInput {
+  grantId: string;
+  toEmail: string;
+  toName?: string;
+  subject: string;
+  bodyHtml: string;
+  replyToMessageId?: string;
+}
+
+export interface SendNylasMessageResult {
+  providerMessageId: string;
+  providerThreadId?: string;
+  fromEmail?: string;
+}
+
+export interface NylasSendMessageResponse {
+  request_id?: string;
+  data?: {
+    id?: string;
+    thread_id?: string;
+    from?: Array<{ email?: string; name?: string }>;
+  };
+}
+
+export interface NylasMessageDetail {
+  id: string;
+  thread_id?: string;
+  subject?: string;
+  body?: string;
+  snippet?: string;
+  from?: Array<{ email?: string; name?: string }>;
+  to?: Array<{ email?: string; name?: string }>;
+  headers?: Array<{ name: string; value: string }>;
+  date?: number;
+}
+
+export interface NylasMessageDetailResponse {
+  request_id?: string;
+  data?: NylasMessageDetail;
+}
+
+export interface NylasRequestOptions {
+  method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+  path: string;
+  body?: unknown;
+  useBearerAuth?: boolean;
+  timeoutMs?: number;
+}
+
+export interface ListMessagesQuery {
+  limit?: number;
+  pageToken?: string;
+  inFolder?: string;
+  unread?: boolean;
+  subject?: string;
+  from?: string;
+  to?: string;
+  receivedAfter?: number;
+  receivedBefore?: number;
+}
+
+export interface ListEventsQuery {
+  calendarId: string;
+  start?: number;
+  end?: number;
+  limit?: number;
+  pageToken?: string;
+}
+
+export interface UpsertEventInput {
+  calendarId: string;
+  title: string;
+  description?: string;
+  location?: string;
+  startTime: number;
+  endTime: number;
+  timezone?: string;
+  participants?: NylasEventParticipant[];
+  notifyParticipants?: boolean;
+  conferencingProvider?: string;
+}
+
+export interface StateStore {
+  set(key: string, value: string, ttlSeconds: number): Promise<void>;
+  getAndDelete(key: string): Promise<string | null>;
+}
+
+export interface NylasWebhookPayload {
+  id?: string;
+  specversion?: string;
+  type?: string;
+  time?: number;
+  data?: {
+    application_id?: string;
+    object?: {
+      id?: string;
+      grant_id?: string;
+      thread_id?: string;
+      subject?: string;
+      body?: string;
+      snippet?: string;
+      from?: Array<{ email?: string; name?: string }>;
+      to?: Array<{ email?: string; name?: string }>;
+      headers?: Array<{ name: string; value: string }>;
+      date?: number;
+    };
+  };
+}

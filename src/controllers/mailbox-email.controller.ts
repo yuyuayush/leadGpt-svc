@@ -4,8 +4,8 @@ import {
   getGrantMessageById,
   listGrantFolders,
   listGrantMessages,
-  ListMessagesQuery,
 } from "../services/nylas/nylas-message.service";
+import { ListMessagesQuery } from "../types/nylas.types";
 import { BadRequestError, UnauthorizedError } from "../utils/errors";
 
 export class MailboxEmailController {

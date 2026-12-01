@@ -1,3 +1,4 @@
+import { TemplateContext } from "../types/common.types";
 import { BadRequestError } from "./errors";
 
 const ALLOWED_VARIABLES = new Set([
@@ -7,14 +8,6 @@ const ALLOWED_VARIABLES = new Set([
   "company",
   "title",
 ]);
-
-export interface TemplateContext {
-  firstName?: string;
-  lastName?: string;
-  email: string;
-  company?: string;
-  title?: string;
-}
 
 const VARIABLE_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 

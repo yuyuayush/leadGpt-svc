@@ -29,6 +29,9 @@ export class CampaignRoutes {
     this.router.get("/:campaignId", this.campaigns.getById);
     this.router.patch("/:campaignId", this.campaigns.update);
     this.router.post("/:campaignId/activate", this.campaigns.activate);
+    this.router.post("/:campaignId/pause", this.campaigns.pause);
+    this.router.post("/:campaignId/resume", this.campaigns.resume);
+    this.router.post("/:campaignId/stop", this.campaigns.stop);
 
     this.router.post(
       "/:campaignId/prospects/import",

@@ -10,7 +10,7 @@ const sentEmailSchema = new Schema<ISentEmail>(
     sendJobId: {
       type: Schema.Types.ObjectId,
       ref: "SendJob",
-      required: true,
+      required: false,
     },
     campaignId: {
       type: Schema.Types.ObjectId,
@@ -44,6 +44,10 @@ const sentEmailSchema = new Schema<ISentEmail>(
       trim: true,
     },
     providerThreadId: {
+      type: String,
+      trim: true,
+    },
+    inReplyToMessageId: {
       type: String,
       trim: true,
     },

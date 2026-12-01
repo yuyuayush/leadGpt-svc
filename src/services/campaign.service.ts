@@ -3,6 +3,7 @@ import { env } from "../config/env";
 import {
   CampaignProspectStatus,
   CampaignStatus,
+  StopReason,
 } from "../constants/enums/campaign.enums";
 import {
   GrantStatus,
@@ -13,6 +14,7 @@ import {
   DispatchStatus,
   SendJobStatus,
 } from "../constants/enums/sendJob.enums";
+import { CampaignProspectModel } from "../models/campaignProspect.model";
 import { SendJobModel } from "../models/sendJob.model";
 import {
   campaignRepository,
@@ -30,8 +32,11 @@ import {
   sendJobRepository,
   SendJobRepository,
 } from "../repositories/sendJob.repository";
-import { dispatchSendJob } from "../schedulers/queue-dispatcher";
-import { ICampaignStep } from "../types/model/campaign.types";
+import {
+  cancelRemainingSendJobsForCampaign,
+  dispatchSendJob,
+} from "../schedulers/queue-dispatcher";
+import { CreateCampaignInput, ICampaignStep } from "../types/model/campaign.types";
 import {
   BadRequestError,
   ConflictError,
@@ -39,13 +44,6 @@ import {
 } from "../utils/errors";
 import { validateTemplateVariables } from "../utils/email-template";
 import { logger } from "../utils/logger";
-
-export interface CreateCampaignInput {
-  mailboxId: string;
-  name: string;
-  description?: string;
-  steps: ICampaignStep[];
-}
 
 export class CampaignService {
   constructor(
@@ -274,6 +272,192 @@ export class CampaignService {
       scheduledCount,
       deliveryMode,
     };
+  }
+
+  async stopCampaign(userId: string, campaignId: string) {
+    if (!Types.ObjectId.isValid(campaignId)) {
+      throw new BadRequestError("Invalid campaignId");
+    }
+
+    const campaign = await this.campaigns.findOwnedById(campaignId, userId);
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    if (
+      campaign.status === CampaignStatus.COMPLETED ||
+      campaign.status === CampaignStatus.CANCELLED
+    ) {
+      throw new ConflictError(
+        `Campaign is already in terminal status "${campaign.status}"`
+      );
+    }
+
+    const now = new Date();
+    campaign.status = CampaignStatus.CANCELLED;
+    await campaign.save();
+
+    await CampaignProspectModel.updateMany(
+      {
+        campaignId: campaign._id,
+        status: {
+          $in: [
+            CampaignProspectStatus.ENROLLED,
+            CampaignProspectStatus.ACTIVE,
+          ],
+        },
+      },
+      {
+        $set: {
+          status: CampaignProspectStatus.CANCELLED,
+          stoppedAt: now,
+          stopReason: StopReason.MANUAL_CANCELLATION,
+        },
+        $unset: { nextSendAt: 1 },
+      }
+    );
+
+    const cancelledJobsCount = await cancelRemainingSendJobsForCampaign(
+      campaign._id
+    );
+
+    logger.info("campaign.stopped", {
+      campaignId: String(campaign._id),
+      cancelledJobsCount,
+    });
+
+    return {
+      campaign,
+      cancelledJobsCount,
+    };
+  }
+
+  async pauseCampaign(userId: string, campaignId: string) {
+    if (!Types.ObjectId.isValid(campaignId)) {
+      throw new BadRequestError("Invalid campaignId");
+    }
+
+    const campaign = await this.campaigns.findOwnedById(campaignId, userId);
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    if (campaign.status !== CampaignStatus.ACTIVE) {
+      throw new ConflictError("Only active campaigns can be paused");
+    }
+
+    campaign.status = CampaignStatus.PAUSED;
+    await campaign.save();
+
+    const pausedJobsCount = await cancelRemainingSendJobsForCampaign(
+      campaign._id
+    );
+
+    logger.info("campaign.paused", {
+      campaignId: String(campaign._id),
+      pausedJobsCount,
+    });
+
+    return { campaign, pausedJobsCount };
+  }
+
+  async resumeCampaign(userId: string, campaignId: string) {
+    if (!Types.ObjectId.isValid(campaignId)) {
+      throw new BadRequestError("Invalid campaignId");
+    }
+
+    const campaign = await this.campaigns.findOwnedById(campaignId, userId);
+    if (!campaign) {
+      throw new NotFoundError("Campaign not found");
+    }
+
+    if (campaign.status !== CampaignStatus.PAUSED) {
+      throw new ConflictError("Only paused campaigns can be resumed");
+    }
+
+    const mailbox = await this.mailboxes.findOwnedById(
+      String(campaign.mailboxId),
+      userId
+    );
+    if (
+      !mailbox ||
+      mailbox.status !== MailboxStatus.CONNECTED ||
+      mailbox.grantStatus !== GrantStatus.VALID
+    ) {
+      throw new BadRequestError(
+        "Connected and valid mailbox is required to resume campaign",
+        "MAILBOX_DISCONNECTED"
+      );
+    }
+
+    const activeProspects = await CampaignProspectModel.find({
+      campaignId: campaign._id,
+      status: {
+        $in: [CampaignProspectStatus.ENROLLED, CampaignProspectStatus.ACTIVE],
+      },
+    });
+
+    campaign.status = CampaignStatus.ACTIVE;
+    await campaign.save();
+
+    const now = new Date();
+    const deliveryMode = env.dryRun ? DeliveryMode.DRY_RUN : DeliveryMode.REAL;
+    let resumedCount = 0;
+
+    for (const cp of activeProspects) {
+      const stepIndex = cp.nextStepIndex || 0;
+      if (!campaign.steps[stepIndex]) continue;
+
+      cp.status = CampaignProspectStatus.ACTIVE;
+      const dueAt =
+        cp.nextSendAt && cp.nextSendAt.getTime() > now.getTime()
+          ? cp.nextSendAt
+          : now;
+      cp.nextSendAt = dueAt;
+      await cp.save();
+
+      const idempotencyKey = `${String(campaign._id)}:${String(cp._id)}:step:${stepIndex}`;
+      let sendJob = await this.sendJobs.findByIdempotencyKey(idempotencyKey);
+
+      if (sendJob && sendJob.status === SendJobStatus.CANCELLED) {
+        sendJob.status = SendJobStatus.SCHEDULED;
+        sendJob.dispatchStatus = DispatchStatus.PENDING;
+        sendJob.dueAt = dueAt;
+        sendJob.cancelledAt = undefined;
+        sendJob.lastError = undefined;
+        await sendJob.save();
+      } else if (!sendJob) {
+        sendJob = await SendJobModel.create({
+          campaignId: campaign._id,
+          campaignProspectId: cp._id,
+          prospectId: cp.prospectId,
+          mailboxId: mailbox._id,
+          stepIndex,
+          status: SendJobStatus.SCHEDULED,
+          dueAt,
+          dispatchStatus: DispatchStatus.PENDING,
+          attempts: 0,
+          maxAttempts: env.maxSendAttempts,
+          deliveryMode,
+          idempotencyKey,
+        });
+      }
+
+      if (
+        sendJob.status === SendJobStatus.SCHEDULED ||
+        sendJob.status === SendJobStatus.RETRYING
+      ) {
+        await dispatchSendJob(sendJob);
+        resumedCount += 1;
+      }
+    }
+
+    logger.info("campaign.resumed", {
+      campaignId: String(campaign._id),
+      resumedCount,
+    });
+
+    return { campaign, resumedCount };
   }
 }
 

@@ -11,3 +11,21 @@ export interface IUser {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface JwtPayload {
+  sub: string;
+  email: string;
+  type?: "access" | "refresh";
+}
+
+export interface LoginResult {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    status: UserStatus;
+    lastLoginAt?: Date;
+  };
+}

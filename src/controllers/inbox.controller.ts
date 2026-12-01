@@ -56,6 +56,46 @@ export class InboxController {
       next(err);
     }
   };
+
+  replyToMessage = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const result = await this.service.replyToInboundMessage(
+        req.user.id,
+        String(req.params.replyId),
+        req.body ?? {}
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  updateClassification = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.user?.id) throw new UnauthorizedError();
+      const classification =
+        typeof req.body?.classification === "string"
+          ? req.body.classification
+          : "";
+      const result = await this.service.updateReplyClassification(
+        req.user.id,
+        String(req.params.replyId),
+        classification
+      );
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 export const inboxController = new InboxController();

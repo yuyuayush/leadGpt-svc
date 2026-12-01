@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import { errorHandler } from "./middleware/error.middleware";
 import { AuthRoutes } from "./routes/auth.routes";
 import { CampaignRoutes } from "./routes/campaign.routes";
+import { ClassificationRoutes } from "./routes/classification.routes";
 import { DashboardRoutes } from "./routes/dashboard.routes";
 import { InboxRoutes } from "./routes/inbox.routes";
 import { JobRoutes } from "./routes/job.routes";
@@ -40,6 +41,7 @@ export function createApp() {
   app.use("/api/v1/campaigns", new CampaignRoutes().router);
   app.use("/api/v1/dashboard", new DashboardRoutes().router);
   app.use("/api/v1/inbox", new InboxRoutes().router);
+  app.use("/api/v1/classifications", new ClassificationRoutes().router);
   app.use("/api/v1/jobs", new JobRoutes().router);
 
   app.use(errorHandler);

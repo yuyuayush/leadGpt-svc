@@ -1,10 +1,7 @@
 import { Queue } from "bullmq";
 import { bullmqConnection } from "../config/bullmq";
+import { ProcessWebhookJobPayload } from "../types/queue.types";
 import { NYLAS_WEBHOOK_QUEUE } from "./queue.constants";
-
-export interface ProcessWebhookJobPayload {
-  webhookEventId: string;
-}
 
 export const webhookQueue = new Queue<ProcessWebhookJobPayload>(
   NYLAS_WEBHOOK_QUEUE,

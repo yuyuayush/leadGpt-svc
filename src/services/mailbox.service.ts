@@ -8,7 +8,7 @@ import {
   mailboxRepository,
   MailboxRepository,
 } from "../repositories/mailbox.repository";
-import { IMailbox } from "../types/model/mailbox.types";
+import { IMailbox, UpsertMailboxInput } from "../types/model/mailbox.types";
 import {
   BadRequestError,
   ConflictError,
@@ -19,15 +19,6 @@ import {
 import { logger } from "../utils/logger";
 import { NylasHttpClient, nylasClient } from "./nylas/nylasClient";
 import { fetchGrantRaw, revokeNylasGrant } from "./nylas/nylasOAuth.service";
-
-export interface UpsertMailboxInput {
-  userId: string;
-  grantId: string;
-  emailAddress: string;
-  name?: string;
-  provider: MailboxProvider;
-  grantStatus: GrantStatus;
-}
 
 export function sanitizeMailboxForResponse(mailbox: IMailbox) {
   return {

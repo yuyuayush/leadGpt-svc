@@ -1,7 +1,7 @@
 import { Job, Worker } from "bullmq";
 import { bullmqConnection } from "../config/bullmq";
 import { NYLAS_WEBHOOK_QUEUE } from "../queues/queue.constants";
-import { ProcessWebhookJobPayload } from "../queues/webhook.queue";
+import { ProcessWebhookJobPayload } from "../types/queue.types";
 import { processWebhookEvent } from "../services/webhook/webhook.service";
 import { logger } from "../utils/logger";
 

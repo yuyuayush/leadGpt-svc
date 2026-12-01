@@ -6,6 +6,7 @@ export { CampaignProspectModel } from "./campaignProspect.model";
 export { SendJobModel } from "./sendJob.model";
 export { SentEmailModel } from "./sentEmail.model";
 export { MailboxDailyQuotaModel } from "./mailboxDailyQuota.model";
+export { EmailClassificationModel } from "./emailClassification.model";
 export { InboundReplyModel } from "./inboundReply.model";
 export { WebhookEventModel } from "./webhookEvent.model";
 

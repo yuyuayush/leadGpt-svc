@@ -1,15 +1,7 @@
 import { nylasConfig } from "../../config/nylas";
-import { NylasErrorBody } from "../../types/nylas.types";
+import { NylasErrorBody, NylasRequestOptions } from "../../types/nylas.types";
 import { NylasApiError } from "../../utils/errors";
 import { logger } from "../../utils/logger";
-
-export interface NylasRequestOptions {
-  method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
-  path: string;
-  body?: unknown;
-  useBearerAuth?: boolean;
-  timeoutMs?: number;
-}
 
 export class NylasHttpClient {
   private readonly baseUri: string;

@@ -130,3 +130,65 @@ export async function cancelRemainingSendJobsForProspect(
 
   return result.modifiedCount;
 }
+
+export async function cancelRemainingSendJobsForCampaign(
+  campaignId: Types.ObjectId | string
+): Promise<number> {
+  const cId =
+    typeof campaignId === "string"
+      ? new Types.ObjectId(campaignId)
+      : campaignId;
+
+  const cancellableStatuses = [
+    SendJobStatus.SCHEDULED,
+    SendJobStatus.QUEUED,
+    SendJobStatus.RETRYING,
+  ];
+
+  const jobsToCancel = await SendJobModel.find({
+    campaignId: cId,
+    status: { $in: cancellableStatuses },
+  });
+
+  if (jobsToCancel.length === 0) {
+    return 0;
+  }
+
+  const now = new Date();
+  const result = await SendJobModel.updateMany(
+    {
+      _id: { $in: jobsToCancel.map((j) => j._id) },
+      status: { $in: cancellableStatuses },
+    },
+    {
+      $set: {
+        status: SendJobStatus.CANCELLED,
+        cancelledAt: now,
+        lastError: "Campaign stopped manually by operator",
+      },
+    }
+  );
+
+  for (const job of jobsToCancel) {
+    const bullId = job.bullmqJobId || buildSendBullmqJobId(String(job._id));
+    try {
+      const bullJob = await emailQueue.getJob(bullId);
+      if (bullJob) {
+        await bullJob.remove();
+      }
+    } catch (err) {
+      logger.warn("queue.remove_cancelled_campaign_job_failed", {
+        sendJobId: String(job._id),
+        bullmqJobId: bullId,
+        message: err instanceof Error ? err.message : "Remove failed",
+      });
+    }
+  }
+
+  logger.info("queue.cancelled_campaign_jobs", {
+    campaignId: String(cId),
+    cancelledCount: result.modifiedCount,
+  });
+
+  return result.modifiedCount;
+}

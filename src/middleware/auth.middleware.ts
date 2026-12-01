@@ -3,16 +3,11 @@ import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
 import { UserStatus } from "../constants/enums/user.enums";
 import { UserModel } from "../models/user.model";
+import { JwtPayload } from "../types/model/user.types";
 import { ForbiddenError, UnauthorizedError } from "../utils/errors";
 
 export const AUTH_COOKIE_NAME = "chronotask_token";
 export const REFRESH_COOKIE_NAME = "chronotask_refresh_token";
-
-interface JwtPayload {
-  sub: string;
-  email: string;
-  type?: "access" | "refresh";
-}
 
 export function setAuthCookies(
   res: Response,

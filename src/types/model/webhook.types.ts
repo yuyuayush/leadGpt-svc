@@ -25,6 +25,12 @@ export interface IInboundReply {
   updatedAt: Date;
 }
 
+export interface ClassificationInput {
+  subject?: string;
+  bodyText?: string;
+  headers?: Array<{ name: string; value: string }>;
+}
+
 export interface IWebhookEvent {
   _id: Types.ObjectId;
   provider: WebhookProvider;
@@ -38,4 +44,10 @@ export interface IWebhookEvent {
   processedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface ClassificationInput {
+  subject?: string;
+  bodyText?: string;
+  headers?: Array<{ name: string; value: string }>;
 }

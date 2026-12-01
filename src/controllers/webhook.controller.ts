@@ -2,9 +2,9 @@ import { NextFunction, Request, Response } from "express";
 import { env } from "../config/env";
 import {
   ingestNylasWebhook,
-  NylasWebhookPayload,
   verifyNylasSignature,
 } from "../services/webhook/webhook.service";
+import { NylasWebhookPayload } from "../types/nylas.types";
 import { logger } from "../utils/logger";
 
 export class WebhookController {

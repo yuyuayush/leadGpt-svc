@@ -23,31 +23,10 @@ import { WebhookEventModel } from "../../models/webhookEvent.model";
 import { buildWebhookBullmqJobId } from "../../queues/queue.constants";
 import { webhookQueue } from "../../queues/webhook.queue";
 import { cancelRemainingSendJobsForProspect } from "../../schedulers/queue-dispatcher";
+import { NylasWebhookPayload } from "../../types/nylas.types";
 import { logger } from "../../utils/logger";
-import { classifyReply } from "../classification/reply-classifier.service";
+import { classificationOrchestrator } from "../classification/classification-orchestrator.service";
 import { fetchNylasMessage } from "../nylas/nylasEmail.service";
-
-export interface NylasWebhookPayload {
-  id?: string;
-  specversion?: string;
-  type?: string;
-  time?: number;
-  data?: {
-    application_id?: string;
-    object?: {
-      id?: string;
-      grant_id?: string;
-      thread_id?: string;
-      subject?: string;
-      body?: string;
-      snippet?: string;
-      from?: Array<{ email?: string; name?: string }>;
-      to?: Array<{ email?: string; name?: string }>;
-      headers?: Array<{ name: string; value: string }>;
-      date?: number;
-    };
-  };
-}
 
 export function verifyNylasSignature(
   rawBody: Buffer,
@@ -151,8 +130,24 @@ export async function processWebhookEvent(webhookEventId: string): Promise<void>
           },
         }
       );
-    } else if (eventType === "message.created" && obj?.id && obj?.grant_id) {
-      await handleInboundMessageCreated(obj.grant_id, obj);
+    } else if (eventType === "message.created" && obj?.id) {
+      let resolvedGrantId = obj.grant_id;
+      if (!resolvedGrantId && obj.to?.[0]?.email) {
+        const toNormalized = obj.to[0].email.trim().toLowerCase();
+        const mb = await MailboxModel.findOne({
+          emailAddressNormalized: toNormalized,
+        })
+          .select("grantId")
+          .lean();
+        resolvedGrantId = mb?.grantId;
+      }
+      if (resolvedGrantId) {
+        await handleInboundMessageCreated(resolvedGrantId, obj);
+      } else {
+        logger.warn("webhook.missing_grant_and_mailbox", {
+          messageId: obj.id,
+        });
+      }
     }
 
     eventDoc.status = WebhookEventStatus.PROCESSED;
@@ -171,7 +166,9 @@ export async function handleInboundMessageCreated(
   grantId: string,
   rawObj: NonNullable<NonNullable<NylasWebhookPayload["data"]>["object"]>
 ): Promise<void> {
+
   const mailbox = await MailboxModel.findOne({ grantId });
+
   if (!mailbox) {
     logger.warn("webhook.unknown_grant", { grantId });
     return;
@@ -229,9 +226,9 @@ export async function handleInboundMessageCreated(
   let matchedByThread = false;
   let matchedSentEmail = threadId
     ? await SentEmailModel.findOne({
-        mailboxId: mailbox._id,
-        providerThreadId: threadId,
-      }).sort({ sentAt: -1 })
+      mailboxId: mailbox._id,
+      providerThreadId: threadId,
+    }).sort({ sentAt: -1 })
     : null;
 
   if (matchedSentEmail) {
@@ -289,14 +286,16 @@ export async function handleInboundMessageCreated(
     }
   }
 
-  // Classify reply independently; fallback to OTHER on failure
+  // Classify reply independently via Groq AI + rules fallback; fallback to OTHER on failure
   let classification = ReplyClassification.OTHER;
   try {
-    classification = classifyReply({
-      subject,
-      bodyText,
-      headers: detail.headers,
+    const outcome = await classificationOrchestrator.classifyInboundNylasMessage({
+      mailboxId: mailbox._id,
+      grantId,
+      detail: { ...detail, id: messageId },
+      fallbackToEmail: toEmail,
     });
+    classification = outcome.replyClassification;
   } catch (err) {
     logger.warn("webhook.classification_failed", {
       messageId,

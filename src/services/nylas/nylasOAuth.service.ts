@@ -8,6 +8,7 @@ import {
   NylasGrantResponse,
   NylasTokenExchangeRequest,
   NylasTokenExchangeResponse,
+  StateStore,
 } from "../../types/nylas.types";
 import {
   BadGatewayError,
@@ -16,7 +17,7 @@ import {
 } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import { NylasHttpClient, nylasClient } from "./nylasClient";
-import { createOAuthState, StateStore } from "./oauthState.service";
+import { createOAuthState } from "./oauthState.service";
 
 export function validateProvider(providerInput?: string): MailboxProvider {
   const normalized = (providerInput || "").trim().toLowerCase();

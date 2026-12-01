@@ -3,24 +3,13 @@ import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
 import { UserStatus } from "../constants/enums/user.enums";
 import { userRepository, UserRepository } from "../repositories/user.repository";
+import { LoginResult } from "../types/model/user.types";
 import {
   BadRequestError,
   ForbiddenError,
   UnauthorizedError,
 } from "../utils/errors";
 import { logger } from "../utils/logger";
-
-export interface LoginResult {
-  accessToken: string;
-  refreshToken: string;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    status: UserStatus;
-    lastLoginAt?: Date;
-  };
-}
 
 export class AuthService {
   constructor(private readonly users: UserRepository = userRepository) {}

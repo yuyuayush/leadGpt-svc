@@ -35,7 +35,7 @@ export interface ISendJob {
 
 export interface ISentEmail {
   _id: Types.ObjectId;
-  sendJobId: Types.ObjectId;
+  sendJobId?: Types.ObjectId;
   campaignId: Types.ObjectId;
   campaignProspectId: Types.ObjectId;
   prospectId: Types.ObjectId;
@@ -43,6 +43,7 @@ export interface ISentEmail {
   provider: EmailProvider;
   providerMessageId: string;
   providerThreadId?: string;
+  inReplyToMessageId?: string;
   from: string;
   to: string;
   subject: string;

@@ -76,3 +76,27 @@ export class NylasApiError extends AppError {
     this.isTransient = isTransient;
   }
 }
+
+export class GroqProviderError extends AppError {
+  public readonly providerStatus: number;
+  public readonly isRetryable: boolean;
+
+  constructor(
+    message: string,
+    providerStatus: number,
+    code = "GROQ_PROVIDER_ERROR",
+    isRetryable = false
+  ) {
+    const httpStatus =
+      providerStatus === 429
+        ? 429
+        : providerStatus === 401 || providerStatus === 403
+          ? 502
+          : isRetryable
+            ? 502
+            : 400;
+    super(message, httpStatus, code);
+    this.providerStatus = providerStatus;
+    this.isRetryable = isRetryable;
+  }
+}

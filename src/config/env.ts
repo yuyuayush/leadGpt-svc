@@ -1,34 +1,7 @@
 import dotenv from "dotenv";
+import { AppEnv } from "../types/common.types";
 
 dotenv.config();
-
-export interface AppEnv {
-  nodeEnv: string;
-  port: number;
-  mongodbUri: string;
-  redisUrl: string;
-  frontendUrl: string;
-  backendUrl: string;
-  jwtSecret: string;
-  jwtExpiresIn: string;
-  jwtRefreshSecret: string;
-  jwtRefreshExpiresIn: string;
-  allowedOperatorEmail?: string;
-  operatorEmail: string;
-  operatorPassword: string;
-  operatorName: string;
-  nylasApiUri: string;
-  nylasClientId: string;
-  nylasApiKey: string;
-  nylasCallbackUrl: string;
-  nylasWebhookSecret?: string;
-  nylasRequestTimeoutMs: number;
-  dryRun: boolean;
-  workerConcurrency: number;
-  maxSendAttempts: number;
-  leaseDurationMs: number;
-  reconciliationIntervalMs: number;
-}
 
 function assertValidUrl(value: string, name: string): string {
   try {
@@ -145,6 +118,38 @@ export function loadEnv(): AppEnv {
     reconciliationIntervalMs: Math.max(
       10000,
       Number(process.env.RECONCILIATION_INTERVAL_MS || 30000)
+    ),
+    groqApiKey: process.env.GROQ_API_KEY?.trim() || undefined,
+    groqModel: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
+    groqTimeoutMs: Math.max(
+      1000,
+      Number(process.env.GROQ_TIMEOUT_MS || 15000)
+    ),
+    emailClassificationEnabled:
+      process.env.EMAIL_CLASSIFICATION_ENABLED !== "false",
+    emailClassificationMaxRetries: Math.max(
+      0,
+      Number(process.env.EMAIL_CLASSIFICATION_MAX_RETRIES || 2)
+    ),
+    emailClassificationFallbackToRules:
+      process.env.EMAIL_CLASSIFICATION_FALLBACK_TO_RULES !== "false",
+    emailClassificationBodyLimit: Math.max(
+      500,
+      Number(process.env.EMAIL_CLASSIFICATION_BODY_LIMIT || 4000)
+    ),
+    emailClassificationAcceptConfidence: Math.min(
+      1,
+      Math.max(
+        0,
+        Number(process.env.EMAIL_CLASSIFICATION_ACCEPT_CONFIDENCE || 0.8)
+      )
+    ),
+    emailClassificationReviewConfidence: Math.min(
+      1,
+      Math.max(
+        0,
+        Number(process.env.EMAIL_CLASSIFICATION_REVIEW_CONFIDENCE || 0.6)
+      )
     ),
   };
 }

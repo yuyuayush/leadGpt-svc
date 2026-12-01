@@ -4,6 +4,7 @@ import { CampaignModel } from "../models/campaign.model";
 import { ICampaignStep } from "../types/model/campaign.types";
 
 export class CampaignRepository {
+  
   async create(data: {
     userId: string;
     mailboxId: Types.ObjectId;

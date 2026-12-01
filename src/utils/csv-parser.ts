@@ -1,30 +1,13 @@
 import { parse } from "csv-parse/sync";
+import {
+  CsvImportValidationError,
+  CsvParseResult,
+  ParsedProspectRow,
+} from "../types/common.types";
 import { BadRequestError } from "./errors";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PLACEHOLDER_DOMAINS = new Set(["example.com", "example.org", "example.net"]);
-
-export interface ParsedProspectRow {
-  rowNumber: number;
-  firstName?: string;
-  lastName?: string;
-  email: string;
-  emailNormalized: string;
-  company?: string;
-  title?: string;
-}
-
-export interface CsvImportValidationError {
-  rowNumber: number;
-  email?: string;
-  reason: string;
-}
-
-export interface CsvParseResult {
-  validRows: ParsedProspectRow[];
-  skippedDuplicates: number;
-  errors: CsvImportValidationError[];
-}
 
 export function parseProspectsCsv(
   buffer: Buffer,

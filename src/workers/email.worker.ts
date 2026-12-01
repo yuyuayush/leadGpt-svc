@@ -23,7 +23,7 @@ import { MailboxModel } from "../models/mailbox.model";
 import { ProspectModel } from "../models/prospect.model";
 import { SendJobModel } from "../models/sendJob.model";
 import { SentEmailModel } from "../models/sentEmail.model";
-import { SendEmailJobPayload } from "../queues/email.queue";
+import { SendEmailJobPayload } from "../types/queue.types";
 import { OUTREACH_SEND_QUEUE } from "../queues/queue.constants";
 import { dispatchSendJob } from "../schedulers/queue-dispatcher";
 import { sendNylasMessage } from "../services/nylas/nylasEmail.service";

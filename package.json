@@ -11,6 +11,7 @@
     "start:worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "seed:operator": "tsx src/scripts/seedOperator.ts",
+    "seed:operator:prod": "node dist/scripts/seedOperator.js",
     "test": "tsx --test --test-force-exit tests/**/*.test.ts"
   },
   "dependencies": {
