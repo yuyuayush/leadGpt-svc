@@ -75,6 +75,7 @@ export class EmailClassificationService {
   async classify(
     rawInput: EmailClassificationInput
   ): Promise<EmailClassificationOutcome> {
+    
     const normalized = normalizeEmailInput(rawInput, this.config.bodyLimit);
 
     if (!normalized.bodyText && normalized.subject === "(no subject)") {

@@ -1,10 +1,10 @@
 import { connectDatabase, disconnectDatabase } from "./config/db";
 import { env } from "./config/env";
 import { closeRedisClient } from "./config/redis";
-import { runQueueReconciliation } from "./schedulers/queue-reconciliation";
+import { runQueueReconciliation } from "./queues/email/email.reconciliation";
+import { startEmailWorker } from "./queues/email/email.worker";
+import { startWebhookWorker } from "./queues/webhook/webhook.worker";
 import { logger } from "./utils/logger";
-import { startEmailWorker } from "./workers/email.worker";
-import { startWebhookWorker } from "./workers/webhook.worker";
 
 async function bootstrapWorker(): Promise<void> {
   await connectDatabase();

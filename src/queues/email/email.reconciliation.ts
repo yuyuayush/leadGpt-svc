@@ -1,12 +1,12 @@
 import {
   DispatchStatus,
   SendJobStatus,
-} from "../constants/enums/sendJob.enums";
-import { SendJobModel } from "../models/sendJob.model";
-import { emailQueue } from "../queues/email.queue";
-import { buildSendBullmqJobId } from "../queues/queue.constants";
-import { logger } from "../utils/logger";
-import { dispatchPendingSendJobs, dispatchSendJob } from "./queue-dispatcher";
+} from "../../constants/enums/sendJob.enums";
+import { SendJobModel } from "../../models/sendJob.model";
+import { logger } from "../../utils/logger";
+import { buildSendBullmqJobId } from "../queue.constants";
+import { dispatchPendingSendJobs, dispatchSendJob } from "./email.producer";
+import { emailQueue } from "./email.queue";
 
 /**
  * Reconciles MongoDB authoritative SendJob records with BullMQ/Redis:

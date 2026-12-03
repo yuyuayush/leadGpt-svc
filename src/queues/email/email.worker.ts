@@ -1,41 +1,41 @@
 import { Job, UnrecoverableError, Worker } from "bullmq";
 import { Types } from "mongoose";
-import { bullmqConnection } from "../config/bullmq";
-import { ICampaign, ICampaignProspect } from "../types/model/campaign.types";
-import { env } from "../config/env";
+import { bullmqConnection } from "../../config/bullmq";
+import { env } from "../../config/env";
 import {
   CampaignProspectStatus,
   CampaignStatus,
-} from "../constants/enums/campaign.enums";
+} from "../../constants/enums/campaign.enums";
 import {
   GrantStatus,
   MailboxStatus,
-} from "../constants/enums/mailbox.enums";
+} from "../../constants/enums/mailbox.enums";
 import {
   DeliveryMode,
   DispatchStatus,
   EmailProvider,
   SendJobStatus,
-} from "../constants/enums/sendJob.enums";
-import { CampaignModel } from "../models/campaign.model";
-import { CampaignProspectModel } from "../models/campaignProspect.model";
-import { MailboxModel } from "../models/mailbox.model";
-import { ProspectModel } from "../models/prospect.model";
-import { SendJobModel } from "../models/sendJob.model";
-import { SentEmailModel } from "../models/sentEmail.model";
-import { SendEmailJobPayload } from "../types/queue.types";
-import { OUTREACH_SEND_QUEUE } from "../queues/queue.constants";
-import { dispatchSendJob } from "../schedulers/queue-dispatcher";
-import { sendNylasMessage } from "../services/nylas/nylasEmail.service";
+} from "../../constants/enums/sendJob.enums";
+import { CampaignModel } from "../../models/campaign.model";
+import { CampaignProspectModel } from "../../models/campaignProspect.model";
+import { MailboxModel } from "../../models/mailbox.model";
+import { ProspectModel } from "../../models/prospect.model";
+import { SendJobModel } from "../../models/sendJob.model";
+import { SentEmailModel } from "../../models/sentEmail.model";
+import { sendNylasMessage } from "../../services/nylas/nylasEmail.service";
 import {
   confirmQuotaSent,
   releaseQuotaReservation,
   reserveDailyQuotaSlot,
-} from "../services/quota/quota.service";
-import { getNextUtcMidnight } from "../utils/date";
-import { renderEmailTemplate } from "../utils/email-template";
-import { NylasApiError } from "../utils/errors";
-import { logger } from "../utils/logger";
+} from "../../services/quota/quota.service";
+import { ICampaign, ICampaignProspect } from "../../types/model/campaign.types";
+import { SendEmailJobPayload } from "../../types/queue.types";
+import { getNextUtcMidnight } from "../../utils/date";
+import { renderEmailTemplate } from "../../utils/email-template";
+import { NylasApiError } from "../../utils/errors";
+import { logger } from "../../utils/logger";
+import { OUTREACH_SEND_QUEUE } from "../queue.constants";
+import { dispatchSendJob } from "./email.producer";
 
 const WORKER_INSTANCE_ID = `worker-${process.pid}`;
 

@@ -21,7 +21,7 @@ import {
   sendJobRepository,
   SendJobRepository,
 } from "../repositories/sendJob.repository";
-import { dispatchSendJob } from "../schedulers/queue-dispatcher";
+import { dispatchSendJob } from "../queues/email/email.producer";
 import {
   BadRequestError,
   ConflictError,

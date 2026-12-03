@@ -35,7 +35,7 @@ import {
 import {
   cancelRemainingSendJobsForCampaign,
   dispatchSendJob,
-} from "../schedulers/queue-dispatcher";
+} from "../queues/email/email.producer";
 import { CreateCampaignInput, ICampaignStep } from "../types/model/campaign.types";
 import {
   BadRequestError,

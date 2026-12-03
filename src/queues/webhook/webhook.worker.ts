@@ -1,9 +1,9 @@
 import { Job, Worker } from "bullmq";
-import { bullmqConnection } from "../config/bullmq";
-import { NYLAS_WEBHOOK_QUEUE } from "../queues/queue.constants";
-import { ProcessWebhookJobPayload } from "../types/queue.types";
-import { processWebhookEvent } from "../services/webhook/webhook.service";
-import { logger } from "../utils/logger";
+import { bullmqConnection } from "../../config/bullmq";
+import { processWebhookEvent } from "../../services/webhook/webhook.service";
+import { ProcessWebhookJobPayload } from "../../types/queue.types";
+import { logger } from "../../utils/logger";
+import { NYLAS_WEBHOOK_QUEUE } from "../queue.constants";
 
 export function startWebhookWorker(): Worker<ProcessWebhookJobPayload> {
   const worker = new Worker<ProcessWebhookJobPayload>(

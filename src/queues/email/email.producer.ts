@@ -2,12 +2,12 @@ import { Types } from "mongoose";
 import {
   DispatchStatus,
   SendJobStatus,
-} from "../constants/enums/sendJob.enums";
-import { SendJobModel } from "../models/sendJob.model";
-import { ISendJob } from "../types/model/sendJob.types";
-import { logger } from "../utils/logger";
-import { emailQueue } from "../queues/email.queue";
-import { buildSendBullmqJobId } from "../queues/queue.constants";
+} from "../../constants/enums/sendJob.enums";
+import { SendJobModel } from "../../models/sendJob.model";
+import { ISendJob } from "../../types/model/sendJob.types";
+import { logger } from "../../utils/logger";
+import { buildSendBullmqJobId } from "../queue.constants";
+import { emailQueue } from "./email.queue";
 
 export async function dispatchSendJob(sendJob: ISendJob): Promise<boolean> {
   const sendJobId = String(sendJob._id);

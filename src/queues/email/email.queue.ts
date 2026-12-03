@@ -1,8 +1,8 @@
 import { Queue } from "bullmq";
-import { bullmqConnection } from "../config/bullmq";
-import { env } from "../config/env";
-import { SendEmailJobPayload } from "../types/queue.types";
-import { OUTREACH_SEND_QUEUE } from "./queue.constants";
+import { bullmqConnection } from "../../config/bullmq";
+import { env } from "../../config/env";
+import { SendEmailJobPayload } from "../../types/queue.types";
+import { OUTREACH_SEND_QUEUE } from "../queue.constants";
 
 export const emailQueue = new Queue<SendEmailJobPayload>(OUTREACH_SEND_QUEUE, {
   connection: bullmqConnection,
