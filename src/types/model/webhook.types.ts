@@ -8,6 +8,7 @@ import {
 
 export interface IInboundReply {
   _id: Types.ObjectId;
+  userId?: Types.ObjectId;
   mailboxId: Types.ObjectId;
   campaignId?: Types.ObjectId;
   campaignProspectId?: Types.ObjectId;

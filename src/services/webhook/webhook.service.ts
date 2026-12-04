@@ -290,6 +290,7 @@ export async function handleInboundMessageCreated(
   let classification = ReplyClassification.OTHER;
   try {
     const outcome = await classificationOrchestrator.classifyInboundNylasMessage({
+      userId: mailbox.userId,
       mailboxId: mailbox._id,
       grantId,
       detail: { ...detail, id: messageId },
@@ -305,6 +306,7 @@ export async function handleInboundMessageCreated(
 
   try {
     await InboundReplyModel.create({
+      userId: mailbox.userId,
       mailboxId: mailbox._id,
       campaignId,
       campaignProspectId,

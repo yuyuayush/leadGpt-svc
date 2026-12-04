@@ -173,6 +173,7 @@ export async function processSendEmailJob(
     });
 
     await SentEmailModel.create({
+      userId: campaign.userId,
       sendJobId: claimed._id,
       campaignId: campaign._id,
       campaignProspectId: cp._id,
@@ -318,6 +319,7 @@ export async function processSendEmailJob(
   await confirmQuotaSent(mailbox._id, quota.dateKey);
 
   await SentEmailModel.create({
+    userId: campaign.userId,
     sendJobId: claimed._id,
     campaignId: campaign._id,
     campaignProspectId: cp._id,
@@ -402,6 +404,7 @@ async function advanceCampaignSequence(
   let nextJob = await SendJobModel.findOne({ idempotencyKey });
   if (!nextJob) {
     nextJob = await SendJobModel.create({
+      userId: campaign.userId,
       campaignId: campaign._id,
       campaignProspectId: cp._id,
       prospectId: cp.prospectId,

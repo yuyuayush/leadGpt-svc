@@ -9,17 +9,32 @@ import { ForbiddenError, UnauthorizedError } from "../utils/errors";
 export const AUTH_COOKIE_NAME = "chronotask_token";
 export const REFRESH_COOKIE_NAME = "chronotask_refresh_token";
 
+function getCookieBaseOptions() {
+  const isHttps =
+    env.backendUrl.startsWith("https://") ||
+    env.frontendUrl.startsWith("https://");
+  let isCrossOrigin = false;
+  try {
+    isCrossOrigin =
+      new URL(env.frontendUrl).hostname !== new URL(env.backendUrl).hostname;
+  } catch {
+    isCrossOrigin = false;
+  }
+
+  return {
+    httpOnly: true,
+    sameSite: isHttps && isCrossOrigin ? ("none" as const) : ("lax" as const),
+    secure: isHttps,
+    path: "/",
+  };
+}
+
 export function setAuthCookies(
   res: Response,
   accessToken: string,
   refreshToken?: string
 ): void {
-  const baseOptions = {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: env.nodeEnv === "production",
-    path: "/",
-  };
+  const baseOptions = getCookieBaseOptions();
 
   res.cookie(AUTH_COOKIE_NAME, accessToken, {
     ...baseOptions,
@@ -35,12 +50,7 @@ export function setAuthCookies(
 }
 
 export function clearAuthCookies(res: Response): void {
-  const baseOptions = {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: env.nodeEnv === "production",
-    path: "/",
-  };
+  const baseOptions = getCookieBaseOptions();
 
   res.clearCookie(AUTH_COOKIE_NAME, baseOptions);
   res.clearCookie(REFRESH_COOKIE_NAME, baseOptions);

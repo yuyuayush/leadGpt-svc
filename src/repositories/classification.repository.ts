@@ -95,6 +95,7 @@ export class ClassificationRepository {
    * - { acquired: false, existing } when already completed or actively being processed by another worker.
    */
   async acquireProcessingLock(params: {
+    userId?: Types.ObjectId;
     mailboxId: Types.ObjectId;
     grantId: string;
     providerMessageId: string;
@@ -162,6 +163,7 @@ export class ClassificationRepository {
 
     try {
       const created = await EmailClassificationModel.create({
+        ...(params.userId ? { userId: params.userId } : {}),
         mailboxId: params.mailboxId,
         grantId: params.grantId,
         providerMessageId: params.providerMessageId,

@@ -52,9 +52,11 @@ export class CampaignProspectRepository {
 
   async createEnrollment(
     campaignId: Types.ObjectId,
-    prospectId: Types.ObjectId
+    prospectId: Types.ObjectId,
+    userId?: Types.ObjectId
   ) {
     return CampaignProspectModel.create({
+      ...(userId ? { userId } : {}),
       campaignId,
       prospectId,
       status: CampaignProspectStatus.ENROLLED,

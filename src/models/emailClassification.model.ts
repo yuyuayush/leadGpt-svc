@@ -10,6 +10,11 @@ import { IEmailClassification } from "../types/classification.types";
 
 const emailClassificationSchema = new Schema<IEmailClassification>(
   {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     mailboxId: {
       type: Schema.Types.ObjectId,
       ref: "Mailbox",

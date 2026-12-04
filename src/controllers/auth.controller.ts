@@ -11,6 +11,30 @@ import { logger } from "../utils/logger";
 export class AuthController {
   constructor(private readonly service: AuthService = authService) {}
 
+  signup = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { name, email, password } = req.body ?? {};
+      if (
+        typeof name !== "string" ||
+        typeof email !== "string" ||
+        typeof password !== "string"
+      ) {
+        throw new BadRequestError("Name, email, and password must be strings");
+      }
+
+      const result = await this.service.registerUser(name, email, password);
+      setAuthCookies(res, result.accessToken, result.refreshToken);
+
+      res.status(201).json({ user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   login = async (
     req: Request,
     res: Response,

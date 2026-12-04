@@ -7,6 +7,11 @@ import { ISentEmail } from "../types/model/sendJob.types";
 
 const sentEmailSchema = new Schema<ISentEmail>(
   {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     sendJobId: {
       type: Schema.Types.ObjectId,
       ref: "SendJob",

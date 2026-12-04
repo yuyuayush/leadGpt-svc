@@ -53,6 +53,7 @@ export interface EmailClassificationOutcome {
 
 export interface IEmailClassification {
   _id: Types.ObjectId;
+  userId?: Types.ObjectId;
   mailboxId: Types.ObjectId;
   grantId: string;
   providerMessageId: string;

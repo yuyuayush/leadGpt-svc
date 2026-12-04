@@ -215,6 +215,7 @@ export class InboxService {
 
     if (env.dryRun) {
       const simulated = await SentEmailModel.create({
+        userId: mailbox.userId,
         campaignId: reply.campaignId,
         campaignProspectId: reply.campaignProspectId,
         prospectId: reply.prospectId,
@@ -269,6 +270,7 @@ export class InboxService {
     await confirmQuotaSent(mailbox._id, quota.dateKey);
 
     const sentEmail = await SentEmailModel.create({
+      userId: mailbox.userId,
       campaignId: reply.campaignId,
       campaignProspectId: reply.campaignProspectId,
       prospectId: reply.prospectId,

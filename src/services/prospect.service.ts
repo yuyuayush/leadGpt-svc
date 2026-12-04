@@ -53,7 +53,11 @@ export class ProspectService {
         continue;
       }
 
-      await this.campaignProspects.createEnrollment(campaign._id, prospect._id);
+      await this.campaignProspects.createEnrollment(
+        campaign._id,
+        prospect._id,
+        userObjId
+      );
       importedCount += 1;
     }
 

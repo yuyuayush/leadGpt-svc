@@ -8,6 +8,11 @@ import { ISendJob } from "../types/model/sendJob.types";
 
 const sendJobSchema = new Schema<ISendJob>(
   {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     campaignId: {
       type: Schema.Types.ObjectId,
       ref: "Campaign",

@@ -41,9 +41,11 @@ export function loadEnv(): AppEnv {
     throw new Error(`Invalid PORT: ${process.env.PORT}`);
   }
 
-  const mongodbUri =
-    process.env.MONGODB_URI?.trim() ||
-    "mongodb://localhost:27017/chronotask";
+  const rawMongoUri = (process.env.MONGODB_URI || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  const mongodbUri = rawMongoUri || "mongodb://localhost:27017/chronotask";
+  
   const redisUrl = buildRedisUrl();
   const frontendUrl = assertValidUrl(
     process.env.FRONTEND_URL?.trim() || "http://localhost:3000",

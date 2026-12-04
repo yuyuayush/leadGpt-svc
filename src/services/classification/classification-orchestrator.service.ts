@@ -44,6 +44,7 @@ export class ClassificationOrchestrator {
   ) {}
 
   async classifyAndPersist(params: {
+    userId?: Types.ObjectId;
     mailboxId: Types.ObjectId;
     grantId: string;
     input: EmailClassificationInput;
@@ -54,6 +55,7 @@ export class ClassificationOrchestrator {
     skipped: boolean;
   }> {
     const lock = await this.repository.acquireProcessingLock({
+      userId: params.userId,
       mailboxId: params.mailboxId,
       grantId: params.grantId,
       providerMessageId: params.input.messageId,
@@ -63,7 +65,7 @@ export class ClassificationOrchestrator {
       forceReclassify: params.forceReclassify,
     });
 
-    if (!lock.acquired) {
+    if ("existing" in lock) {
       logger.info("classification.duplicate_or_in_progress_skipped", {
         mailboxId: String(params.mailboxId),
         messageId: params.input.messageId,
@@ -116,6 +118,7 @@ export class ClassificationOrchestrator {
   }
 
   async classifyInboundNylasMessage(params: {
+    userId?: Types.ObjectId;
     mailboxId: Types.ObjectId;
     grantId: string;
     detail: NylasMessageDetail;
@@ -133,6 +136,7 @@ export class ClassificationOrchestrator {
     );
 
     return this.classifyAndPersist({
+      userId: params.userId,
       mailboxId: params.mailboxId,
       grantId: params.grantId,
       input,

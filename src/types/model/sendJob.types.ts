@@ -8,6 +8,7 @@ import {
 
 export interface ISendJob {
   _id: Types.ObjectId;
+  userId?: Types.ObjectId;
   campaignId: Types.ObjectId;
   campaignProspectId: Types.ObjectId;
   prospectId: Types.ObjectId;
@@ -35,6 +36,7 @@ export interface ISendJob {
 
 export interface ISentEmail {
   _id: Types.ObjectId;
+  userId?: Types.ObjectId;
   sendJobId?: Types.ObjectId;
   campaignId: Types.ObjectId;
   campaignProspectId: Types.ObjectId;

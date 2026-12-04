@@ -12,6 +12,7 @@ export class AuthRoutes {
   }
 
   private registerRoutes(): void {
+    this.router.post("/signup", authRateLimiter, this.controller.signup);
     this.router.post("/login", authRateLimiter, this.controller.login);
     this.router.post("/refresh", this.controller.refresh);
     this.router.post("/logout", this.controller.logout);

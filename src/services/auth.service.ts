@@ -6,6 +6,7 @@ import { userRepository, UserRepository } from "../repositories/user.repository"
 import { LoginResult } from "../types/model/user.types";
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   UnauthorizedError,
 } from "../utils/errors";
@@ -30,6 +31,60 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
+  async registerUser(
+    nameInput: string,
+    emailInput: string,
+    password: string
+  ): Promise<LoginResult> {
+    const name = nameInput.trim();
+    const email = emailInput.trim().toLowerCase();
+
+    if (!name || name.length > 120) {
+      throw new BadRequestError("Name is required (max 120 characters)");
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError("Valid email address is required");
+    }
+    if (!password || password.length < 8) {
+      throw new BadRequestError("Password must be at least 8 characters");
+    }
+
+    const existing = await this.users.findByEmail(email);
+    if (existing) {
+      throw new ConflictError(
+        "An account with this email already exists",
+        "EMAIL_ALREADY_EXISTS"
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const created = await this.users.createOperator({
+      name,
+      email,
+      passwordHash,
+      status: UserStatus.ACTIVE,
+    });
+
+    const { accessToken, refreshToken } = this.issueTokenPair(
+      String(created._id),
+      created.email
+    );
+
+    logger.info("auth.signup_success", { userId: String(created._id) });
+
+    return {
+      accessToken,
+      refreshToken,
+      user: {
+        id: String(created._id),
+        name: created.name,
+        email: created.email,
+        status: created.status,
+        lastLoginAt: created.lastLoginAt,
+      },
+    };
+  }
+
   async loginOperator(
     emailInput: string,
     password: string
@@ -37,14 +92,6 @@ export class AuthService {
     const email = emailInput.trim().toLowerCase();
     if (!email || !password) {
       throw new BadRequestError("Email and password are required");
-    }
-
-    if (env.allowedOperatorEmail && email !== env.allowedOperatorEmail) {
-      logger.warn("auth.login_denied_operator", { email });
-      throw new ForbiddenError(
-        "This email is not authorized as the application operator",
-        "OPERATOR_FORBIDDEN"
-      );
     }
 
     const user = await this.users.findByEmailWithPassword(email);
@@ -139,9 +186,32 @@ export class AuthService {
   }
 
   async ensureOperatorExists(): Promise<void> {
-    const email = env.operatorEmail;
-    const existing = await this.users.findByEmail(email);
+    const email = env.operatorEmail.trim().toLowerCase();
+    const existing = await this.users.findByEmailWithPassword(email);
     if (existing) {
+      let dirty = false;
+      if (existing.name !== env.operatorName) {
+        existing.name = env.operatorName;
+        dirty = true;
+      }
+      if (existing.status !== UserStatus.ACTIVE) {
+        existing.status = UserStatus.ACTIVE;
+        dirty = true;
+      }
+      const matches =
+        existing.passwordHash &&
+        (await bcrypt.compare(env.operatorPassword, existing.passwordHash));
+      if (!matches) {
+        existing.passwordHash = await bcrypt.hash(env.operatorPassword, 12);
+        dirty = true;
+      }
+      if (dirty) {
+        await existing.save();
+        logger.info("auth.operator_synced", {
+          userId: String(existing._id),
+          email,
+        });
+      }
       return;
     }
 

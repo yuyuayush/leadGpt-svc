@@ -7,6 +7,11 @@ import { IInboundReply } from "../types/model/webhook.types";
 
 const inboundReplySchema = new Schema<IInboundReply>(
   {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     mailboxId: {
       type: Schema.Types.ObjectId,
       ref: "Mailbox",

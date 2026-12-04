@@ -35,6 +35,7 @@ export interface CreateCampaignInput {
 
 export interface ICampaignProspect {
   _id: Types.ObjectId;
+  userId?: Types.ObjectId;
   campaignId: Types.ObjectId;
   prospectId: Types.ObjectId;
   status: CampaignProspectStatus;

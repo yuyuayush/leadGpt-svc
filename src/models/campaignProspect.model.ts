@@ -7,6 +7,11 @@ import { ICampaignProspect } from "../types/model/campaign.types";
 
 const campaignProspectSchema = new Schema<ICampaignProspect>(
   {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
     campaignId: {
       type: Schema.Types.ObjectId,
       ref: "Campaign",

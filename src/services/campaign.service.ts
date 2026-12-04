@@ -242,6 +242,7 @@ export class CampaignService {
       let sendJob = await this.sendJobs.findByIdempotencyKey(idempotencyKey);
       if (!sendJob) {
         sendJob = await SendJobModel.create({
+          userId: campaign.userId,
           campaignId: campaign._id,
           campaignProspectId: cp._id,
           prospectId: cp.prospectId,
@@ -428,6 +429,7 @@ export class CampaignService {
         await sendJob.save();
       } else if (!sendJob) {
         sendJob = await SendJobModel.create({
+          userId: campaign.userId,
           campaignId: campaign._id,
           campaignProspectId: cp._id,
           prospectId: cp.prospectId,
