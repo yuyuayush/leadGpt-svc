@@ -157,14 +157,7 @@ export class AuthService {
 
     const user = await this.users.findActiveById(decoded.sub);
     if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("Operator account is unavailable");
-    }
-
-    if (
-      env.allowedOperatorEmail &&
-      user.email.toLowerCase() !== env.allowedOperatorEmail
-    ) {
-      throw new ForbiddenError("Operator is not authorized");
+      throw new UnauthorizedError("User account is unavailable");
     }
 
     const { accessToken, refreshToken } = this.issueTokenPair(

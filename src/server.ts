@@ -4,12 +4,10 @@ import { env } from "./config/env";
 import { startNgrokTunnel, stopNgrokTunnel } from "./config/ngrok";
 import { closeRedisClient, getRedisClient } from "./config/redis";
 import { RunningWorkers, startWorkers } from "./queues/workers.bootstrap";
-import { ensureOperatorExists } from "./services/auth.service";
 import { logger } from "./utils/logger";
 
 async function bootstrap(): Promise<void> {
   await connectDatabase();
-  await ensureOperatorExists();
   getRedisClient();
 
   const runWorkersInApi = process.env.RUN_WORKERS_IN_API !== "false";
