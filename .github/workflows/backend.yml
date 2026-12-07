@@ -1,0 +1,211 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-typecheck-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript application
+        run: npm run build
+
+  deploy:
+    name: Build, Push to ECR & Deploy to ECS
+    needs: [typecheck, build]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: ecs-deploy-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image to ECR
+        id: build-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_REPOSITORY }}:latest
+          no-cache: true
+          pull: true
+
+      - name: Prepare task definition with GitHub Secrets & Variables
+        env:
+          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_EXPIRES_IN: ${{ vars.JWT_EXPIRES_IN || '7d' }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          ALLOWED_OPERATOR_EMAIL: ${{ vars.ALLOWED_OPERATOR_EMAIL }}
+          OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
+          OPERATOR_EMAIL: ${{ vars.OPERATOR_EMAIL }}
+          OPERATOR_PASSWORD: ${{ secrets.OPERATOR_PASSWORD }}
+          NYLAS_API_URI: ${{ vars.NYLAS_API_URI || 'https://api.us.nylas.com' }}
+          NYLAS_CLIENT_ID: ${{ secrets.NYLAS_CLIENT_ID }}
+          NYLAS_API_KEY: ${{ secrets.NYLAS_API_KEY }}
+          NYLAS_CALLBACK_URL: ${{ vars.NYLAS_CALLBACK_URL }}
+          NYLAS_WEBHOOK_SECRET: ${{ secrets.NYLAS_WEBHOOK_SECRET }}
+          NYLAS_REQUEST_TIMEOUT_MS: ${{ vars.NYLAS_REQUEST_TIMEOUT_MS || '10000' }}
+          DRY_RUN: ${{ vars.DRY_RUN || 'false' }}
+          WORKER_CONCURRENCY: ${{ vars.WORKER_CONCURRENCY || '3' }}
+          MAX_SEND_ATTEMPTS: ${{ vars.MAX_SEND_ATTEMPTS || '5' }}
+          LEASE_DURATION_MS: ${{ vars.LEASE_DURATION_MS || '60000' }}
+          RECONCILIATION_INTERVAL_MS: ${{ vars.RECONCILIATION_INTERVAL_MS || '30000' }}
+        run: |
+          jq --arg account "$AWS_ACCOUNT_ID" \
+             --arg region "$AWS_REGION" \
+             --arg repo "$ECR_REPOSITORY" \
+             --arg cname "$CONTAINER_NAME" \
+             --arg mongodb_uri "$MONGODB_URI" \
+             --arg redis_url "$REDIS_URL" \
+             --arg jwt_secret "$JWT_SECRET" \
+             --arg jwt_expires "$JWT_EXPIRES_IN" \
+             --arg frontend_url "$FRONTEND_URL" \
+             --arg backend_url "$BACKEND_URL" \
+             --arg allowed_email "$ALLOWED_OPERATOR_EMAIL" \
+             --arg op_name "$OPERATOR_NAME" \
+             --arg op_email "$OPERATOR_EMAIL" \
+             --arg op_pass "$OPERATOR_PASSWORD" \
+             --arg nylas_uri "$NYLAS_API_URI" \
+             --arg nylas_cid "$NYLAS_CLIENT_ID" \
+             --arg nylas_key "$NYLAS_API_KEY" \
+             --arg nylas_cb "$NYLAS_CALLBACK_URL" \
+             --arg nylas_wh "$NYLAS_WEBHOOK_SECRET" \
+             --arg nylas_to "$NYLAS_REQUEST_TIMEOUT_MS" \
+             --arg dry_run "$DRY_RUN" \
+             --arg worker_conc "$WORKER_CONCURRENCY" \
+             --arg max_attempts "$MAX_SEND_ATTEMPTS" \
+             --arg lease_ms "$LEASE_DURATION_MS" \
+             --arg recon_ms "$RECONCILIATION_INTERVAL_MS" '
+            .executionRoleArn = ("arn:aws:iam::" + $account + ":role/ecsTaskExecutionRole") |
+            .containerDefinitions = (.containerDefinitions | map(
+              if .name == $cname then
+                .logConfiguration.options["awslogs-region"] = $region |
+                .environment = (
+                  [
+                    {name: "NODE_ENV", value: "production"},
+                    {name: "PORT", value: "4000"},
+                    {name: "MONGODB_URI", value: $mongodb_uri},
+                    {name: "REDIS_URL", value: $redis_url},
+                    {name: "JWT_SECRET", value: $jwt_secret},
+                    {name: "JWT_EXPIRES_IN", value: $jwt_expires},
+                    {name: "FRONTEND_URL", value: $frontend_url},
+                    {name: "BACKEND_URL", value: $backend_url},
+                    {name: "ALLOWED_OPERATOR_EMAIL", value: $allowed_email},
+                    {name: "OPERATOR_NAME", value: $op_name},
+                    {name: "OPERATOR_EMAIL", value: $op_email},
+                    {name: "OPERATOR_PASSWORD", value: $op_pass},
+                    {name: "NYLAS_API_URI", value: $nylas_uri},
+                    {name: "NYLAS_CLIENT_ID", value: $nylas_cid},
+                    {name: "NYLAS_API_KEY", value: $nylas_key},
+                    {name: "NYLAS_CALLBACK_URL", value: $nylas_cb},
+                    {name: "NYLAS_WEBHOOK_SECRET", value: $nylas_wh},
+                    {name: "NYLAS_REQUEST_TIMEOUT_MS", value: $nylas_to},
+                    {name: "DRY_RUN", value: $dry_run},
+                    {name: "WORKER_CONCURRENCY", value: $worker_conc},
+                    {name: "MAX_SEND_ATTEMPTS", value: $max_attempts},
+                    {name: "LEASE_DURATION_MS", value: $lease_ms},
+                    {name: "RECONCILIATION_INTERVAL_MS", value: $recon_ms}
+                  ] | map(select(.value != ""))
+                )
+              else .
+              end
+            ))
+          ' task-definition.json > task-definition.rendered.json
+          mv task-definition.rendered.json task-definition.json
+
+      - name: Render Amazon ECS task definition
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ vars.CONTAINER_NAME }}
+          image: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Deploy Amazon ECS task definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: ${{ vars.ECS_SERVICE }}
+          cluster: ${{ vars.ECS_CLUSTER }}
+          wait-for-service-stability: true
