@@ -42,7 +42,6 @@
         "logDriver": "awslogs",
         "options": {
           "awslogs-group": "/ecs/task-svc-ecr",
-          "awslogs-create-group": "true",
           "awslogs-region": "<AWS_REGION>",
           "awslogs-stream-prefix": "ecs"
         }
