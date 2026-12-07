@@ -7,6 +7,19 @@ import { RunningWorkers, startWorkers } from "./queues/workers.bootstrap";
 import { logger } from "./utils/logger";
 
 async function bootstrap(): Promise<void> {
+  logger.info("server.env_config", {
+    nodeEnv: env.nodeEnv,
+    port: env.port,
+    frontendUrl: env.frontendUrl,
+    backendUrl: env.backendUrl,
+    nylasCallbackUrl: env.nylasCallbackUrl,
+    dryRun: env.dryRun,
+    groqModel: env.groqModel,
+    hasGroqKey: Boolean(env.groqApiKey),
+    hasNylasApiKey: Boolean(env.nylasApiKey),
+    mongoScheme: env.mongodbUri.split("://")[0] || "unknown",
+  });
+
   await connectDatabase();
   getRedisClient();
 
